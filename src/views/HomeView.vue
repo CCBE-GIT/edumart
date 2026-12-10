@@ -13,6 +13,44 @@
       <div class="hero__glow hero__glow--a"></div>
       <div class="hero__glow hero__glow--b"></div>
 
+      <!-- Christmas overlay (hero only) -->
+      <div class="xmas-layer" ref="xmasLayer" :style="{ '--h': layerH + 'px' }" aria-hidden="true">
+        <span
+          v-for="flake in snowflakes"
+          :key="'f' + flake.id"
+          class="snow-flake"
+          :style="{
+            '--x': flake.x + '%',
+            '--s': flake.size + 'px',
+            '--o': flake.opacity,
+            '--d': flake.duration + 's',
+            '--delay': flake.delay + 's',
+            '--drift': flake.drift + 'px'
+          }"
+        ></span>
+
+        <svg
+          v-for="hat in hats"
+          :key="'h' + hat.id"
+          class="xmas-hat"
+          viewBox="0 0 64 64"
+          :style="{
+            '--x': hat.x + '%',
+            '--w': hat.size + 'px',
+            '--d': hat.duration + 's',
+            '--drift': hat.drift + 'px',
+            '--r0': hat.rot0 + 'deg',
+            '--r1': hat.rot1 + 'deg'
+          }"
+          @animationend="removeHat(hat.id)"
+        >
+          <path d="M8 46C14 20 30 8 50 14C46 24 48 36 56 46Z" fill="#D62839"/>
+          <path d="M8 46C14 20 30 8 50 14" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-linecap="round"/>
+          <rect x="4" y="43" width="56" height="13" rx="6.5" fill="#fff"/>
+          <circle cx="52" cy="14" r="7" fill="#fff"/>
+        </svg>
+      </div>
+
       <div class="container hero__inner">
         <div class="hero__content" data-aos="fade-right" data-aos-duration="900">
           <div class="hero__eyebrow">
@@ -334,6 +372,11 @@ export default {
   data() {
     return {
       videoReady: true,
+      snowflakes: [],
+      hats: [],
+      hatId: 0,
+      hatTimer: null,
+      layerH: 800,
       heroCards: [
         {
           label: 'Procurement & Purchasing',
@@ -431,6 +474,59 @@ export default {
         // },
       ]
     }
+  },
+  mounted() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    this.measure()
+    window.addEventListener('resize', this.measure)
+    this.initSnow()
+    this.scheduleHat()
+  },
+  beforeUnmount() {
+    clearTimeout(this.hatTimer)
+    window.removeEventListener('resize', this.measure)
+  },
+  methods: {
+    rand(min, max) {
+      return Math.random() * (max - min) + min
+    },
+    measure() {
+      // fall distance = actual hero height
+      this.layerH = this.$refs.xmasLayer?.offsetHeight || window.innerHeight
+    },
+    initSnow() {
+      const count = window.innerWidth < 768 ? 25 : 55
+      this.snowflakes = Array.from({ length: count }, (_, i) => ({
+        id: i,
+        x: this.rand(0, 100),
+        size: this.rand(3, 8),
+        opacity: this.rand(0.4, 0.9).toFixed(2),
+        duration: this.rand(8, 18).toFixed(1),
+        delay: -this.rand(0, 18).toFixed(1),
+        drift: Math.round(this.rand(-60, 60)),
+      }))
+    },
+    scheduleHat() {
+      this.hatTimer = setTimeout(() => {
+        this.spawnHat()
+        this.scheduleHat()
+      }, this.rand(1500, 5000)) // random gap between hats
+    },
+    spawnHat() {
+      if (this.hats.length >= 6) return
+      this.hats.push({
+        id: ++this.hatId,
+        x: this.rand(2, 94),
+        size: Math.round(this.rand(34, 60)),
+        duration: this.rand(7, 13).toFixed(1),
+        drift: Math.round(this.rand(-120, 120)),
+        rot0: Math.round(this.rand(-40, 40)),
+        rot1: Math.round(this.rand(-360, 360)),
+      })
+    },
+    removeHat(id) {
+      this.hats = this.hats.filter(h => h.id !== id)
+    },
   },
 }
 </script>
@@ -929,6 +1025,33 @@ export default {
   line-height:1.45;
 }
 
+/* ── Christmas overlay (hero only) ── */
+.xmas-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:4; }
+.snow-flake {
+  position:absolute; top:0; left:var(--x);
+  width:var(--s); height:var(--s);
+  background:#fff; border-radius:50%;
+  opacity:var(--o);
+  box-shadow:0 0 6px rgba(255,255,255,.6);
+  animation:snowFall var(--d) linear var(--delay) infinite;
+  will-change:transform;
+}
+@keyframes snowFall {
+  from { transform:translate3d(0,-20px,0); }
+  to   { transform:translate3d(var(--drift),calc(var(--h) + 20px),0); }
+}
+.xmas-hat {
+  position:absolute; top:0; left:var(--x);
+  width:var(--w); height:auto;
+  filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));
+  animation:hatFall var(--d) linear forwards;
+  will-change:transform;
+}
+@keyframes hatFall {
+  from { transform:translate3d(0,-100px,0) rotate(var(--r0)); }
+  to   { transform:translate3d(var(--drift),calc(var(--h) + 100px),0) rotate(var(--r1)); }
+}
+
 /* ── Responsive ── */
 @media (max-width:1024px) {
   .hero__inner { gap:2.5rem; }
@@ -1002,5 +1125,6 @@ export default {
   .hcard--1,.hcard--2,.hcard--3,.hcard--4 { animation:none; }
   .scroll-dot { animation:none; }
   .home-img__split-thumb-ring { animation:none; }
+  .xmas-layer { display:none; }
 }
 </style>
