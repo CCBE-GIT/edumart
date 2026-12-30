@@ -13,42 +13,11 @@
       <div class="hero__glow hero__glow--a"></div>
       <div class="hero__glow hero__glow--b"></div>
 
-      <!-- Christmas overlay (hero only) -->
-      <div class="xmas-layer" ref="xmasLayer" :style="{ '--h': layerH + 'px' }" aria-hidden="true">
-        <span
-          v-for="flake in snowflakes"
-          :key="'f' + flake.id"
-          class="snow-flake"
-          :style="{
-            '--x': flake.x + '%',
-            '--s': flake.size + 'px',
-            '--o': flake.opacity,
-            '--d': flake.duration + 's',
-            '--delay': flake.delay + 's',
-            '--drift': flake.drift + 'px'
-          }"
-        ></span>
-
-        <svg
-          v-for="hat in hats"
-          :key="'h' + hat.id"
-          class="xmas-hat"
-          viewBox="0 0 64 64"
-          :style="{
-            '--x': hat.x + '%',
-            '--w': hat.size + 'px',
-            '--d': hat.duration + 's',
-            '--drift': hat.drift + 'px',
-            '--r0': hat.rot0 + 'deg',
-            '--r1': hat.rot1 + 'deg'
-          }"
-          @animationend="removeHat(hat.id)"
-        >
-          <path d="M8 46C14 20 30 8 50 14C46 24 48 36 56 46Z" fill="#D62839"/>
-          <path d="M8 46C14 20 30 8 50 14" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-linecap="round"/>
-          <rect x="4" y="43" width="56" height="13" rx="6.5" fill="#fff"/>
-          <circle cx="52" cy="14" r="7" fill="#fff"/>
-        </svg>
+      <!-- New Year falling effect (hero only) -->
+      <div class="festive" aria-hidden="true">
+        <span v-for="p in festive" :key="p.id" class="piece" :style="p.style">
+          <i :class="p.type"></i>
+        </span>
       </div>
 
       <div class="container hero__inner">
@@ -367,16 +336,39 @@
 </template>
 
 <script>
+function makeFestivePieces(count) {
+  const types = [
+    'confetti', 'star', 'spark', 'streamer', 'ribbon', 'confetti',
+    'star', 'balloon', 'spark', 'streamer', 'ribbon', 'popper'
+  ];
+  const colors = ['#ffd700', '#ffe98a', '#ff6b35', '#ff4d8d', '#38d9ff', '#8cff66'];
+  const rand = (min, max) => min + Math.random() * (max - min);
+
+  return Array.from({ length: count }, (_, id) => {
+    const type = types[id % types.length];
+    const gold = type === 'confetti' || type === 'star';
+
+    return {
+      id,
+      type,
+      style: {
+        left: `${rand(0, 100)}%`,
+        '--c': colors[Math.floor(rand(0, gold ? 3 : colors.length))],
+        '--duration': `${rand(7, 13)}s`,
+        '--delay': `${-rand(0, 13)}s`,
+        '--drift': `${rand(-60, 60)}px`,
+        '--scale': rand(0.7, 1.2)
+      }
+    };
+  });
+}
+
 export default {
   name: 'HomeView',
   data() {
     return {
       videoReady: true,
-      snowflakes: [],
-      hats: [],
-      hatId: 0,
-      hatTimer: null,
-      layerH: 800,
+      festive: makeFestivePieces(36),
       heroCards: [
         {
           label: 'Procurement & Purchasing',
@@ -474,60 +466,7 @@ export default {
         // },
       ]
     }
-  },
-  mounted() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    this.measure()
-    window.addEventListener('resize', this.measure)
-    this.initSnow()
-    this.scheduleHat()
-  },
-  beforeUnmount() {
-    clearTimeout(this.hatTimer)
-    window.removeEventListener('resize', this.measure)
-  },
-  methods: {
-    rand(min, max) {
-      return Math.random() * (max - min) + min
-    },
-    measure() {
-      // fall distance = actual hero height
-      this.layerH = this.$refs.xmasLayer?.offsetHeight || window.innerHeight
-    },
-    initSnow() {
-      const count = window.innerWidth < 768 ? 25 : 55
-      this.snowflakes = Array.from({ length: count }, (_, i) => ({
-        id: i,
-        x: this.rand(0, 100),
-        size: this.rand(3, 8),
-        opacity: this.rand(0.4, 0.9).toFixed(2),
-        duration: this.rand(8, 18).toFixed(1),
-        delay: -this.rand(0, 18).toFixed(1),
-        drift: Math.round(this.rand(-60, 60)),
-      }))
-    },
-    scheduleHat() {
-      this.hatTimer = setTimeout(() => {
-        this.spawnHat()
-        this.scheduleHat()
-      }, this.rand(1500, 5000)) // random gap between hats
-    },
-    spawnHat() {
-      if (this.hats.length >= 6) return
-      this.hats.push({
-        id: ++this.hatId,
-        x: this.rand(2, 94),
-        size: Math.round(this.rand(34, 60)),
-        duration: this.rand(7, 13).toFixed(1),
-        drift: Math.round(this.rand(-120, 120)),
-        rot0: Math.round(this.rand(-40, 40)),
-        rot1: Math.round(this.rand(-360, 360)),
-      })
-    },
-    removeHat(id) {
-      this.hats = this.hats.filter(h => h.id !== id)
-    },
-  },
+  }
 }
 </script>
 
@@ -1025,32 +964,51 @@ export default {
   line-height:1.45;
 }
 
-/* ── Christmas overlay (hero only) ── */
-.xmas-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:4; }
-.snow-flake {
-  position:absolute; top:0; left:var(--x);
-  width:var(--s); height:var(--s);
-  background:#fff; border-radius:50%;
-  opacity:var(--o);
-  box-shadow:0 0 6px rgba(255,255,255,.6);
-  animation:snowFall var(--d) linear var(--delay) infinite;
-  will-change:transform;
+/* ── New Year falling effect (hero only) ── */
+.festive { position:absolute; inset:0; z-index:4; overflow:hidden; pointer-events:none; container-type:size; }
+.piece { position:absolute; top:-40px; animation:festive-fall var(--duration) linear var(--delay) infinite; }
+.piece i { display:block; scale:var(--scale); }
+.confetti { width:8px; height:14px; background:var(--c); animation:festive-flip 2.4s linear infinite; }
+.star {
+  width:18px; height:18px; background:var(--c);
+  clip-path:polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation:festive-twinkle 1.6s ease-in-out infinite;
 }
-@keyframes snowFall {
-  from { transform:translate3d(0,-20px,0); }
-  to   { transform:translate3d(var(--drift),calc(var(--h) + 20px),0); }
+.spark {
+  width:4px; height:4px; border-radius:50%; background:var(--c);
+  box-shadow:
+    0 -10px var(--c), 0 10px var(--c), -10px 0 var(--c), 10px 0 var(--c),
+    7px 7px var(--c), -7px 7px var(--c), 7px -7px var(--c), -7px -7px var(--c);
+  animation:festive-twinkle 1.2s ease-in-out infinite;
 }
-.xmas-hat {
-  position:absolute; top:0; left:var(--x);
-  width:var(--w); height:auto;
-  filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));
-  animation:hatFall var(--d) linear forwards;
-  will-change:transform;
+.streamer {
+  width:14px; height:44px; background:var(--c);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 44'%3E%3Cpath d='M7 2C16 9-2 15 7 22S-2 35 7 42' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 44'%3E%3Cpath d='M7 2C16 9-2 15 7 22S-2 35 7 42' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation:festive-sway 2s ease-in-out infinite alternate;
 }
-@keyframes hatFall {
-  from { transform:translate3d(0,-100px,0) rotate(var(--r0)); }
-  to   { transform:translate3d(var(--drift),calc(var(--h) + 100px),0) rotate(var(--r1)); }
+.balloon {
+  position:relative; width:24px; height:30px; margin-bottom:22px; border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, #fff 0 8%, var(--c) 40%);
+  animation:festive-sway 3s ease-in-out infinite alternate;
 }
+.balloon::after { content:""; position:absolute; top:100%; left:50%; width:1px; height:22px; background:rgba(255,255,255,.7); }
+.ribbon {
+  width:10px; height:36px;
+  background:linear-gradient(var(--c), #ffd700, var(--c));
+  clip-path:polygon(0 0, 100% 8%, 55% 30%, 100% 55%, 70% 80%, 100% 100%, 50% 90%, 0 100%, 25% 75%, 0 52%, 45% 30%);
+  animation:festive-flip 3.2s linear infinite;
+}
+.popper { font-style:normal; font-size:24px; line-height:1; animation:festive-sway 2.4s ease-in-out infinite alternate; }
+.popper::before { content:"🎉"; }
+
+@keyframes festive-fall { to { transform:translate(var(--drift), calc(100cqh + 80px)); } }
+@keyframes festive-flip { to { transform:rotateX(360deg) rotateZ(360deg); } }
+@keyframes festive-twinkle { 50% { opacity:.3; transform:scale(.6) rotate(45deg); } }
+@keyframes festive-sway { from { transform:rotate(-20deg); } to { transform:rotate(20deg); } }
+
+@media (max-width:768px) { .piece:nth-child(3n + 1) { display:none; } }
+@media (prefers-reduced-motion:reduce) { .festive { display:none; } }
 
 /* ── Responsive ── */
 @media (max-width:1024px) {
@@ -1125,6 +1083,5 @@ export default {
   .hcard--1,.hcard--2,.hcard--3,.hcard--4 { animation:none; }
   .scroll-dot { animation:none; }
   .home-img__split-thumb-ring { animation:none; }
-  .xmas-layer { display:none; }
 }
 </style>
